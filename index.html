@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Math Bucks</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Math Bucks">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b3d2e">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#0b3d2e;--bg2:#0f4a38;--card:light-dark(#fff,#132a21);--ink:light-dark(#10261d,#e9f6ef);--soft:light-dark(#5b7468,#9db9ab);--line:light-dark(#dce9e2,#24443a);--gold:#ffc531;--mint:#7fe0b0;--bad:#ff6b5e;--key:light-dark(#eef6f1,#1b372c)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:#fff;font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);min-height:100dvh}
+#app{max-width:520px;margin:0 auto;padding:12px 16px 32px}
+h1,h2{margin:0;line-height:1.1}
+h1{font-size:24px;font-weight:800;letter-spacing:-.01em}
+h1 b{color:var(--gold)}
+h2{font-size:18px;font-weight:700;margin:24px 0 10px}
+button{font:inherit;color:inherit;border:0;cursor:pointer;border-radius:14px;min-height:44px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px}
+.link{background:transparent;color:var(--mint);padding:0 6px;font-weight:500}
+.pill{background:rgba(255,255,255,.1);padding:6px 12px;border-radius:99px;font-weight:500;font-size:15px}
+.hero{text-align:center;padding:18px 0 8px}
+.hero p{margin:0;color:#cfe8dc}
+.coin{width:120px;height:120px;margin:6px auto 4px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a3,var(--gold) 45%,#d99a00);box-shadow:inset 0 -6px 0 rgba(0,0,0,.15),0 10px 30px rgba(0,0,0,.25);display:grid;place-items:center;color:#7a5200;font-weight:800;font-size:54px}
+.bal{font-size:56px;font-weight:800;line-height:1.05;color:var(--gold);letter-spacing:-.02em}
+.bar{height:12px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden;margin:14px 0 6px}
+.bar i{display:block;height:100%;background:var(--mint);border-radius:99px}
+.go{width:100%;background:var(--gold);color:#3b2a00;font-size:20px;font-weight:800;padding:16px;margin-top:18px;box-shadow:0 5px 0 #c48c00}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 #c48c00}
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.chip{background:var(--bg2);text-align:left;padding:12px;border:1px solid rgba(255,255,255,.08)}
+.chip b{display:block;font-weight:500;font-size:15px;line-height:1.25}
+.chip span{font-size:13px;color:#a9cbbb}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#cfe8dc;font-size:15px;margin:6px 0 10px}
+.card{background:var(--card);color:var(--ink);border-radius:22px;padding:22px 18px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.q{font-size:22px;font-weight:500;line-height:1.45;text-align:center}
+.q small{display:block;font-size:14px;color:var(--soft);font-weight:400;margin-top:8px}
+.calc{display:inline-block;font-size:13px;background:var(--key);color:var(--soft);padding:2px 10px;border-radius:99px;margin-bottom:8px}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.85em;line-height:1.15;margin:0 2px}
+.fr span:first-child{border-bottom:2px solid currentColor;padding:0 3px}
+sup{font-size:.65em}
+.fig{display:block;width:100%;max-width:300px;margin:10px auto 0}
+.fig .shape{fill:light-dark(#e8f7ef,#1b3a2e);stroke:currentColor;stroke-width:2.5}
+.fig .tick{fill:none;stroke:currentColor;stroke-width:2}
+.fig text{fill:currentColor;font:600 17px Rubik,sans-serif}
+.fig .nts{font:400 11px Rubik,sans-serif;opacity:.6}
+.qt{margin:12px auto 0;border-collapse:collapse;font-size:17px}
+.qt th,.qt td{border:1px solid var(--line);padding:4px 14px;text-align:center}
+.qt th{font-weight:500;color:var(--soft)}
+.disp{background:var(--card);color:var(--ink);border-radius:16px;margin:14px 0 10px;min-height:60px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;border:3px solid transparent}
+.disp.empty{color:var(--soft);font-weight:400;font-size:18px}
+.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.pad button{background:var(--key);color:var(--ink);font-size:24px;font-weight:500;min-height:56px}
+.pad button:active{filter:brightness(.92)}
+.pad .ok{grid-column:span 2;background:var(--gold);color:#3b2a00;font-weight:800;font-size:20px}
+.opts{display:grid;gap:10px;margin-top:14px}
+.opts button{background:var(--card);color:var(--ink);font-size:20px;padding:14px;text-align:center}
+.skip{display:block;margin:10px auto 0;background:transparent;color:#a9cbbb;font-size:15px}
+.fb{margin-top:14px;border-radius:22px;padding:18px;background:var(--card);color:var(--ink)}
+.fb .res{font-size:24px;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.fb.good .res{color:light-dark(#0f8a55,#7fe0b0)}.fb.bad .res{color:light-dark(#d23b2e,#ff8a7e)}
+.fb .amt{font-size:22px}
+.fb .sol{margin:10px 0 0;color:var(--soft);font-size:17px}
+.fb .sol b{color:var(--ink)}
+.fb .go{margin-top:16px}
+.pop{animation:pop .5s}@keyframes pop{40%{transform:scale(1.25)}}
+.panel{background:var(--card);color:var(--ink);border-radius:18px;padding:16px;margin-top:12px}
+.panel h2{margin:0 0 10px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.big{font-size:40px;font-weight:800;color:light-dark(#0f8a55,#7fe0b0);line-height:1.1}
+label{display:block;font-size:15px;color:var(--soft);margin:12px 0 4px}
+input{font:inherit;font-size:16px;width:100%;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{background:var(--key);color:var(--ink);padding:10px;font-weight:500;line-height:1.3}
+.seg button[aria-pressed=true]{background:var(--gold);color:#3b2a00}
+.seg small{display:block;font-weight:400;font-size:13px}
+.btn{background:var(--bg);color:#fff;padding:10px 16px;font-weight:500}
+.btn.danger{background:transparent;color:var(--bad);border:2px solid var(--bad)}
+.acc{display:grid;grid-template-columns:minmax(0,1fr) 90px 44px;gap:8px;align-items:center;font-size:15px;padding:4px 0}
+.acc .bar{margin:0;background:var(--key);height:10px}
+.acc .bar i{background:light-dark(#0f8a55,#7fe0b0)}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:110px;margin-top:6px}
+.week div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:12px;color:var(--soft)}
+.week i{display:block;width:70%;background:light-dark(#0f8a55,#7fe0b0);border-radius:6px 6px 0 0;min-height:2px}
+.dots{display:flex;justify-content:center;gap:14px;margin:20px 0}
+.dots i{width:18px;height:18px;border-radius:50%;border:2px solid #fff}
+.dots i.on{background:var(--gold);border-color:var(--gold)}
+.note{font-size:14px;color:#a9cbbb;text-align:center;margin-top:16px}
+.panel .note{color:var(--soft);text-align:left}
+.err{color:var(--bad);font-size:15px;min-height:22px;margin-top:6px}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input{-webkit-user-select:text;user-select:text}
+.calc.no{background:light-dark(#fff3d6,#3a3014);color:light-dark(#8a5a00,#ffd27a)}
+.warn{background:#ffe1dc;color:#8a1f14;border-radius:14px;padding:10px 14px;margin-top:12px;font-size:15px}
+.tog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tog button{background:var(--key);color:var(--ink);text-align:left;padding:10px 12px;font-size:15px;line-height:1.25}
+.tog button[aria-pressed=true]{background:light-dark(#0f8a55,#2f9e6c);color:#fff}
+.flag{color:light-dark(#d23b2e,#ff8a7e);font-weight:700}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.banner{background:var(--gold);color:#3b2a00;border-radius:18px;padding:16px;margin-top:12px;font-size:17px}
+.banner b{font-size:22px;display:block}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"><p class="note">Loading…</p></main>
+<script src="questions.js"></script>
+<script>
+{
+const KEY = 'mathbucks.v1', app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cash = c => (c < 0 ? '−' : '') + '$' + (Math.abs(c) / 100).toFixed(2);
+const toCents = s => { const v = parseFloat(String(s).replace(/[$,\s]/g, '')); return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) : null; };
+const dkey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const when = t => new Date(t).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+const dur = s => s < 60 ? Math.round(s) + ' s' : Math.round(s / 60) + ' min';
+const AWAY_LIMIT = 120, FAST = 4, SLOW = 300, CHECK_N = 5;
+let S = null;
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+if (S && S.v) { S.flags ??= []; S.checks ??= []; S.on ??= null; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const day = () => (S.days[dkey()] ??= { r: 0, t: 0, e: 0 });
+const topics = () => MB.topics[S.grade];
+const active = () => { const a = S.on ? topics().filter(t => S.on.includes(t.id)) : []; return a.length ? a : topics(); };
+const cur = { mode: 'earn', filter: 'mix', last: null, q: null, input: '', done: false, topic: null, check: null };
+const flag = (k, extra = {}) => { S.flags.push({ t: Date.now(), k, topic: cur.topic?.name || '', ...extra }); if (S.flags.length > 300) S.flags.splice(0, S.flags.length - 300); save(); };
+const weekAgo = () => Date.now() - 7 * 864e5;
+const weekAcc = () => { let r = 0, t = 0; for (let i = 0; i < 7; i++) { const d = new Date(); d.setDate(d.getDate() - i); const x = S.days[dkey(d)]; if (x) { r += x.r; t += x.t; } } return t ? Math.round(r / t * 100) : null; };
+
+// ---------- setup ----------
+function setup() {
+  const g = { grade: 0 };
+  app.onclick = null;
+  app.innerHTML = `
+  <div class="top"><h1>Math <b>Bucks</b></h1></div>
+  <div class="hero"><div class="coin">$</div><p>Answer maths questions. Get them right, earn real money.</p></div>
+  <div class="panel">
+    <h2>Set up this phone</h2>
+    <p class="note">For a parent to fill in. One phone per child.</p>
+    <label for="nm">Child's first name</label><input id="nm" autocomplete="off" maxlength="20">
+    <label>School year</label>
+    <div class="seg" id="gr"><button type="button" data-g="7">Grade 7<small>IB MYP Year 2</small></button><button type="button" data-g="9">Grade 9<small>IB MYP Year 4</small></button></div>
+    <label for="rw">Earned per right answer ($)</label><input id="rw" inputmode="decimal" value="0.10">
+    <label for="pn">Taken off per wrong answer ($)</label><input id="pn" inputmode="decimal" value="0.05">
+    <p class="note">This stops guessing. Set it to 0 if you'd rather not.</p>
+    <label for="cp">Most they can earn in a day ($)</label><input id="cp" inputmode="decimal" value="2.00">
+    <label for="pin">Parent PIN (4 digits, keep it secret)</label><input id="pin" inputmode="numeric" maxlength="4" autocomplete="off" type="password">
+    <p class="err" id="err"></p>
+    <button class="go" id="save">Start earning</button>
+  </div>`;
+  const gr = document.getElementById('gr');
+  const mark = () => gr.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.g === g.grade));
+  gr.onclick = e => { const b = e.target.closest('button'); if (b) { g.grade = +b.dataset.g; mark(); } };
+  mark();
+  document.getElementById('save').onclick = () => {
+    const v = id => document.getElementById(id).value.trim(), err = m => (document.getElementById('err').textContent = m);
+    const name = v('nm'), rw = toCents(v('rw')), pn = toCents(v('pn')), cp = toCents(v('cp')), pin = v('pin');
+    if (!name) return err('Add a name.');
+    if (!g.grade) return err('Pick a school year.');
+    if (rw === null || pn === null || cp === null) return err('Check the dollar amounts.');
+    if (!/^\d{4}$/.test(pin)) return err('The PIN needs 4 digits.');
+    S = { v: 1, name, grade: g.grade, reward: rw, penalty: pn, cap: cp, pin, balance: 0, earned: 0, paid: 0, payouts: [], stats: {}, days: {}, streak: 0, best: 0, flags: [], checks: [], on: null, created: Date.now() };
+    save(); home();
+  };
+}
+
+// ---------- home ----------
+function home() {
+  cur.mode = 'earn'; cur.q = null;
+  const d = day(), pct = S.cap ? Math.min(100, d.e / S.cap * 100) : 0, capped = S.cap && d.e >= S.cap;
+  const chips = active().map(t => { const s = S.stats[t.id]; return `<button class="chip" data-t="${t.id}"><b>${t.name}</b><span>${s && s.t ? Math.round(s.r / s.t * 100) + '% right' : 'New'}</span></button>`; }).join('');
+  app.innerHTML = `
+  <div class="top"><h1>Math <b>Bucks</b></h1><button class="link" id="par">Parent</button></div>
+  <section class="hero">
+    <p>${esc(S.name)}, you're owed</p>
+    <div class="bal" id="bal">${cash(S.balance)}</div>
+    <p>${S.paid ? 'Paid out so far ' + cash(S.paid) : 'Grade ' + S.grade + ' maths'}</p>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <p>${capped ? 'Daily limit reached. Come back tomorrow to earn more.' : `Today ${cash(d.e)} of ${cash(S.cap)} · ${d.r} right`}${S.best ? ' · Best streak ' + S.best : ''}</p>
+  </section>
+  <button class="go" data-t="mix">${capped ? 'Practise anyway' : 'Start: mixed questions'}</button>
+  <h2>${S.on ? "This term's topics" : 'Or pick a topic'}</h2>
+  <div class="chips">${chips}</div>
+  <p class="note">Right answer +${cash(S.reward)}${S.penalty ? ' · Wrong answer −' + cash(S.penalty) : ''}<br>On no-calculator questions, stay in the app or they won't pay.</p>`;
+  app.onclick = e => {
+    const b = e.target.closest('[data-t]');
+    if (b) { cur.filter = b.dataset.t; quiz(); }
+    if (e.target.closest('#par')) pinPad(parent);
+  };
+}
+
+// ---------- quiz ----------
+function pickTopic() {
+  const ts = active();
+  if (cur.mode === 'check') { const left = ts.filter(t => !cur.check.used.includes(t.id)); const t = (left.length ? left : ts)[Math.floor(Math.random() * (left.length || ts.length))]; cur.check.used.push(t.id); return t; }
+  if (cur.filter !== 'mix') return topics().find(t => t.id === cur.filter) || ts[0];
+  const w = ts.map(t => { const s = S.stats[t.id] || { r: 0, t: 0 }, acc = s.t < 3 ? 0.5 : s.r / s.t; return (t.id === cur.last ? 0.15 : 1) * (0.5 + 2 * (1 - acc)); });
+  let x = Math.random() * w.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < ts.length; i++) if ((x -= w[i]) < 0) return ts[i];
+  return ts[0];
+}
+function quiz() {
+  const t = pickTopic(), chk = cur.mode === 'check';
+  Object.assign(cur, { topic: t, last: t.id, q: t.gen(), input: '', done: false, start: Date.now(), away: 0, leaves: 0, hidAt: null });
+  const q = cur.q;
+  app.onclick = null;
+  app.innerHTML = `
+  <div class="top"><button class="link" id="back">${chk ? '‹ Stop check' : '‹ Home'}</button><span class="pill" id="today">${chk ? `Payday check ${cur.check.i + 1} of ${CHECK_N}` : 'Today ' + cash(day().e)}</span></div>
+  <div class="meta"><span>${t.name}</span><span id="stk">${!chk && S.streak ? 'Streak ' + S.streak : ''}</span></div>
+  <article class="card"><div class="q">${q.calc ? '<span class="calc">Calculator OK</span><br>' : '<span class="calc no">No calculator · stay in the app</span><br>'}${q.q}</div>${q.fig || ''}</article>
+  <div id="awaynote"></div>
+  <div id="ans">${q.type === 'num' ? `
+    <div class="disp empty" id="disp">Type your answer</div>
+    <div class="pad" id="pad">${['7', '8', '9', '⌫', '4', '5', '6', '/', '1', '2', '3', '−', '0', '.'].map(k => `<button data-k="${k}" aria-label="${k === '⌫' ? 'Delete' : k}">${k}</button>`).join('')}<button class="ok" data-k="ok">Check</button></div>`
+    : `<div class="opts" id="opts">${q.options.map((o, i) => `<button data-i="${i}">${o}</button>`).join('')}</div>`}
+    <button class="skip" id="skip">${chk ? "Don't know" : 'Skip this one'}</button>
+  </div>`;
+  scrollTo(0, 0);
+  document.getElementById('back').onclick = chk ? parent : home;
+  document.getElementById('skip').onclick = () => finish(null);
+  const pad = document.getElementById('pad');
+  if (pad) pad.onclick = e => { const b = e.target.closest('[data-k]'); if (b) key(b.dataset.k); };
+  const opts = document.getElementById('opts');
+  if (opts) opts.onclick = e => { const b = e.target.closest('[data-i]'); if (b) finish(+b.dataset.i === q.correct); };
+}
+function key(k) {
+  if (cur.done) return;
+  if (k === 'ok') return check();
+  if (k === '⌫') cur.input = cur.input.slice(0, -1);
+  else if (k === '−') cur.input = cur.input.startsWith('−') ? cur.input.slice(1) : '−' + cur.input;
+  else if (cur.input.length < 12) cur.input += k;
+  const d = document.getElementById('disp');
+  d.textContent = cur.input || 'Type your answer';
+  d.classList.toggle('empty', !cur.input);
+}
+function parse(s) {
+  s = s.replace(/−/g, '-').trim();
+  const n = '(\\d+\\.?\\d*|\\.\\d+)';
+  if (!new RegExp(`^-?${n}(/-?${n})?$`).test(s)) return null;
+  const [a, b] = s.split('/'), v = b === undefined ? +a : +a / +b;
+  return Number.isFinite(v) ? v : null;
+}
+function check() {
+  const v = parse(cur.input), d = document.getElementById('disp');
+  if (v === null) { d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); return; }
+  finish(Math.abs(v - cur.q.answer) <= cur.q.tol + 1e-9);
+}
+function shownAnswer(q) {
+  if (q.type === 'mc') return q.options[q.correct];
+  const a = q.answer;
+  if (q.tol >= 0.05) return MB.fmt(Math.round(a * 10) / 10);
+  if (q.tol > 0.009) return MB.fmt(a.toFixed(2));
+  if (q.tol > 1e-6 && !Number.isInteger(a)) return '';
+  return MB.fmt(a);
+}
+
+// Leaving the app mid-question (to another app, the calculator, a message...)
+document.addEventListener('visibilitychange', () => {
+  if (!cur.q || cur.done) return;
+  if (document.hidden) { cur.hidAt = Date.now(); cur.leaves++; return; }
+  if (!cur.hidAt) return;
+  cur.away += (Date.now() - cur.hidAt) / 1000; cur.hidAt = null;
+  const n = document.getElementById('awaynote');
+  if (!n) return;
+  if (!cur.q.calc && cur.mode === 'earn') n.innerHTML = `<p class="warn">You left the app, so this question won't pay. Your parent can see this.</p>`;
+  else if (cur.away > AWAY_LIMIT) n.innerHTML = `<p class="warn">You were away for ${dur(cur.away)}. Your parent can see this.</p>`;
+});
+// Copying a question out
+const noCopy = e => { if (!e.target.closest || !e.target.closest('input')) e.preventDefault(); };
+document.addEventListener('selectstart', noCopy);
+document.addEventListener('contextmenu', noCopy);
+document.addEventListener('copy', e => { if (e.target.closest?.('input')) return; e.preventDefault(); if (S && cur.q) flag('copy'); });
+
+function finish(ok) {
+  if (cur.done) return;
+  cur.done = true;
+  if (cur.hidAt) { cur.away += (Date.now() - cur.hidAt) / 1000; cur.hidAt = null; }
+  const q = cur.q, secs = (Date.now() - cur.start) / 1000, left = cur.leaves > 0;
+  const fb = (cls, title, amt, lines, btn = 'Next question') => {
+    document.getElementById('ans').innerHTML = `
+    <div class="fb ${cls}">
+      <div class="res"><span>${title}</span>${amt ? `<span class="amt">${amt > 0 ? '+' : ''}${cash(amt)}</span>` : ''}</div>
+      ${lines.filter(Boolean).map(l => `<p class="sol">${l}</p>`).join('')}
+      <button class="go" id="next">${btn}</button>
+    </div>`;
+    const n = document.getElementById('next'); n.focus({ preventScroll: true });
+    document.getElementById('ans').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    return n;
+  };
+  const ans = shownAnswer(q), answerLine = !ok && ans ? `Answer: <b>${ans}</b>` : '';
+  const praise = ['Correct!', 'Nice one!', 'Spot on!', 'Brilliant!', 'Nailed it!'];
+
+  if (cur.mode === 'check') {
+    const c = cur.check; c.i++; if (ok) c.r++; if (left) c.left++;
+    const last = c.i >= CHECK_N;
+    fb(ok ? 'good' : 'bad', ok ? 'Correct' : ok === null ? "Didn't know" : 'Not quite', 0, [answerLine, q.sol], last ? 'See the result' : 'Next question').onclick = () => {
+      if (!last) return quiz();
+      S.checks.push({ t: Date.now(), r: c.r, n: CHECK_N, app: weekAcc(), left: c.left }); save();
+      cur.mode = 'earn'; cur.banner = c; parent();
+    };
+    return;
+  }
+
+  const d = day(), st = (S.stats[cur.topic.id] ??= { r: 0, t: 0 });
+  let amt = 0, msg = '';
+  const voided = left && !q.calc;
+  if (voided) flag('left', { s: Math.round(cur.away), ok: !!ok });
+  else if (left && cur.away > AWAY_LIMIT) flag('away', { s: Math.round(cur.away), ok: !!ok });
+  if (ok && secs < (q.type === 'mc' ? 2 : FAST)) flag('fast', { s: Math.round(secs * 10) / 10 });
+  if (ok !== null && !left && secs > SLOW) flag('slow', { s: Math.round(secs), ok: !!ok });
+
+  if (voided) {
+    S.streak = 0;
+    msg = ok ? 'You left the app during a no-calculator question, so this one doesn\'t pay.' : '';
+    if (ok === false && S.penalty) { amt = -Math.min(S.penalty, S.balance); S.balance += amt; d.e = Math.max(0, d.e + amt); }
+  } else {
+    st.t++; d.t++;
+    if (ok) {
+      st.r++; d.r++; S.streak++; S.best = Math.max(S.best, S.streak);
+      amt = S.cap ? Math.max(0, Math.min(S.reward, S.cap - d.e)) : S.reward;
+      if (!amt) msg = 'Daily limit reached, so this one is just for practice.';
+      d.e += amt; S.earned += amt; S.balance += amt;
+    } else {
+      S.streak = 0;
+      if (ok === false && S.penalty) { amt = -Math.min(S.penalty, S.balance); S.balance += amt; d.e = Math.max(0, d.e + amt); }
+    }
+  }
+  save();
+  const title = ok ? (voided ? 'Correct, but…' : praise[Math.floor(Math.random() * praise.length)]) : ok === null ? 'Skipped' : 'Not quite';
+  fb(ok && !voided ? 'good' : 'bad', title, amt, [msg, answerLine, q.sol, ok && S.streak > 1 ? `${S.streak} in a row!` : '']).onclick = quiz;
+  document.getElementById('stk').textContent = S.streak ? 'Streak ' + S.streak : '';
+  const t = document.getElementById('today'); t.textContent = 'Today ' + cash(day().e); t.classList.add('pop');
+}
+addEventListener('keydown', e => {
+  if (!cur.q || !document.getElementById('ans') || e.target.matches('input')) return;
+  if (cur.done) { if (e.key === 'Enter') { e.preventDefault(); document.getElementById('next')?.click(); } return; }
+  if (cur.q.type === 'mc') { const i = +e.key - 1; if (i >= 0 && i < cur.q.options.length) finish(i === cur.q.correct); return; }
+  const m = { Enter: 'ok', Backspace: '⌫', '-': '−' }[e.key] || (/^[0-9./]$/.test(e.key) ? e.key : null);
+  if (m) { e.preventDefault(); key(m); }
+});
+
+// ---------- parent PIN ----------
+let pinKeys = null;
+function pinPad(next) {
+  let p = '';
+  cur.q = null;
+  app.onclick = null;
+  app.innerHTML = `
+  <div class="top"><button class="link" id="back">‹ Back</button></div>
+  <div class="hero"><h1>Parent PIN</h1><div class="dots" id="dots">${'<i></i>'.repeat(4)}</div><p class="err" id="err"></p></div>
+  <div class="pad" id="pp" style="grid-template-columns:repeat(3,minmax(0,1fr))">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0'].map(k => `<button data-k="${k}">${k}</button>`).join('')}</div>`;
+  document.getElementById('back').onclick = home;
+  const draw = () => document.querySelectorAll('#dots i').forEach((d, i) => d.classList.toggle('on', i < p.length));
+  const press = k => {
+    if (k === '⌫') p = p.slice(0, -1); else if (p.length < 4) p += k;
+    draw();
+    if (p.length === 4) {
+      if (p === S.pin) { pinKeys = null; return next(); }
+      const dots = document.getElementById('dots'); dots.classList.remove('shake'); void dots.offsetWidth; dots.classList.add('shake');
+      document.getElementById('err').textContent = 'Wrong PIN'; p = ''; setTimeout(draw, 300);
+    }
+  };
+  document.getElementById('pp').onclick = e => { const b = e.target.closest('[data-k]'); if (b) press(b.dataset.k); };
+  pinKeys = e => { if (/^[0-9]$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('⌫'); };
+}
+addEventListener('keydown', e => { if (pinKeys && document.getElementById('pp')) pinKeys(e); });
+
+// ---------- parent area ----------
+const FLAG = {
+  left: ['Left the app on a no-calculator question', f => `away ${dur(f.s)}${f.ok ? ', then answered right' : ''}`],
+  away: ['Away over 2 minutes on a calculator question', f => `away ${dur(f.s)}${f.ok ? ', then answered right' : ''}`],
+  fast: ['Answered right very quickly', f => `${f.s} s`],
+  slow: ['Took over 5 minutes', f => `${dur(f.s)}${f.ok ? ', answered right' : ''}`],
+  copy: ['Tried to copy a question', () => ''],
+};
+function parent() {
+  pinKeys = null; cur.q = null; cur.mode = 'earn';
+  const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); const k = dkey(d); return { k, lab: d.toLocaleDateString(undefined, { weekday: 'short' }), ...(S.days[k] || { r: 0, t: 0, e: 0 }) }; });
+  const maxT = Math.max(1, ...days.map(d => d.t));
+  const acc = topics().map(t => { const s = S.stats[t.id] || { r: 0, t: 0 }, p = s.t ? Math.round(s.r / s.t * 100) : null; return `<div class="acc"><span>${t.name}</span><div class="bar"><i style="width:${p ?? 0}%"></i></div><span>${p === null ? '–' : p + '%'}</span></div>`; }).join('');
+  const all = Object.values(S.days).reduce((a, d) => ({ r: a.r + d.r, t: a.t + d.t }), { r: 0, t: 0 });
+  const recent = S.flags.filter(f => f.t > weekAgo());
+  const counts = Object.keys(FLAG).map(k => [k, recent.filter(f => f.k === k).length]);
+  const wa = weekAcc();
+  const checkRow = c => { const p = Math.round(c.r / c.n * 100), gap = c.app !== null && c.app - p >= 30; return `<div class="row"><span>${when(c.t)}</span><span${gap ? ' class="flag"' : ''}>${c.r} of ${c.n}${c.app !== null ? ` · app ${c.app}%` : ''}${c.left ? ` · left the app ${c.left}×` : ''}</span></div>`; };
+  const b = cur.banner; cur.banner = null;
+  let bannerHtml = '';
+  if (b) {
+    const p = Math.round(b.r / CHECK_N * 100), gap = wa !== null && wa - p >= 30;
+    bannerHtml = `<div class="banner"><b>Payday check: ${b.r} of ${CHECK_N}</b>${wa !== null ? `In the app this week they got ${wa}% right. ` : ''}${gap ? 'That\'s a big gap, so it\'s worth a chat before paying.' : wa !== null && wa - p >= 15 ? 'A bit lower than in the app, which can just be nerves.' : 'That matches how they do in the app.'}${b.left ? ` They left the app ${b.left} time${b.left > 1 ? 's' : ''} during the check.` : ''}</div>`;
+  }
+  let on = new Set(S.on || topics().map(t => t.id));
+  app.innerHTML = `
+  <div class="top"><button class="link" id="back">‹ Done</button><h1>Parent</h1></div>
+  ${bannerHtml}
+  <div class="panel">
+    <h2>${esc(S.name)} is owed</h2>
+    <div class="big">${cash(S.balance)}</div>
+    <div class="row"><span>Earned in total</span><b>${cash(S.earned)}</b></div>
+    <div class="row"><span>Paid out in total</span><b>${cash(S.paid)}</b></div>
+    <div class="row"><span>Questions answered</span><b>${all.t} (${all.t ? Math.round(all.r / all.t * 100) : 0}% right)</b></div>
+    <label for="pay">Amount paid ($)</label>
+    <div style="display:flex;gap:8px"><input id="pay" inputmode="decimal" value="${(S.balance / 100).toFixed(2)}"><button class="btn" id="paid">Mark paid</button></div>
+    <p class="err" id="perr"></p>
+    ${S.payouts.slice(-5).reverse().map(p => `<div class="row"><span>${new Date(p.t).toLocaleDateString()}</span><span>${cash(p.c)}</span></div>`).join('')}
+  </div>
+  <div class="panel">
+    <h2>Payday check</h2>
+    <p class="note">Before you pay, hand over the phone and watch ${esc(S.name)} answer ${CHECK_N} questions. No calculator unless the question says so. These don't earn or cost money. A score far below their app score suggests they've been getting help.</p>
+    <button class="btn" id="chk">Start payday check</button>
+    ${S.checks.length ? '<div style="margin-top:10px">' + S.checks.slice(-5).reverse().map(checkRow).join('') + '</div>' : ''}
+  </div>
+  <div class="panel">
+    <h2>Things to look at</h2>
+    <p class="note">Last 7 days. One or two can be innocent, like a message coming in. A pattern is worth a chat.</p>
+    ${counts.map(([k, n]) => `<div class="row"><span>${FLAG[k][0]}</span><b${n ? ' class="flag"' : ''}>${n}</b></div>`).join('')}
+    ${recent.length ? '<h2 style="font-size:16px;margin-top:14px">Most recent</h2>' + recent.slice(-8).reverse().map(f => `<div class="row"><span>${when(f.t)} · ${esc(f.topic)}</span><span>${FLAG[f.k][0].split(' ').slice(0, 3).join(' ')}${FLAG[f.k][1](f) ? ', ' + FLAG[f.k][1](f) : ''}</span></div>`).join('') : ''}
+  </div>
+  <div class="panel">
+    <h2>Last 7 days</h2>
+    <div class="week">${days.map(d => `<div title="${d.r} of ${d.t} right, ${cash(d.e)}"><small>${d.t || ''}</small><i style="height:${d.t / maxT * 80}%"></i>${d.lab}</div>`).join('')}</div>
+    <p class="note">Questions answered each day. Today: ${days[6].r} of ${days[6].t} right, ${cash(days[6].e)} earned.</p>
+  </div>
+  <div class="panel">
+    <h2>This term's topics</h2>
+    <p class="note">Turn on the units they're doing in class (see their maths class page on ManageBac). Mixed questions only come from these.</p>
+    <div class="tog" id="tog">${topics().map(t => `<button type="button" data-id="${t.id}">${t.name}</button>`).join('')}</div>
+    <div class="btns"><button class="btn" id="tsv">Save topics</button><button class="btn" id="tall" style="background:var(--key);color:var(--ink)">Turn all on</button></div>
+    <p class="err" id="terr"></p>
+  </div>
+  <div class="panel"><h2>How they're doing by topic</h2>${acc}<p class="note">Mixed mode asks more questions from weaker topics.</p></div>
+  <div class="panel">
+    <h2>Settings</h2>
+    <label for="nm">Name</label><input id="nm" value="${esc(S.name)}" maxlength="20">
+    <label>School year</label>
+    <div class="seg" id="gr"><button type="button" data-g="7">Grade 7<small>IB MYP Year 2</small></button><button type="button" data-g="9">Grade 9<small>IB MYP Year 4</small></button></div>
+    <label for="rw">Earned per right answer ($)</label><input id="rw" inputmode="decimal" value="${(S.reward / 100).toFixed(2)}">
+    <label for="pn">Taken off per wrong answer ($)</label><input id="pn" inputmode="decimal" value="${(S.penalty / 100).toFixed(2)}">
+    <label for="cp">Most they can earn in a day ($)</label><input id="cp" inputmode="decimal" value="${(S.cap / 100).toFixed(2)}">
+    <label for="pin">New PIN (leave empty to keep)</label><input id="pin" inputmode="numeric" maxlength="4" type="password" autocomplete="off">
+    <p class="err" id="serr"></p>
+    <button class="btn" id="sv">Save settings</button>
+  </div>
+  <div class="panel">
+    <h2>Start over</h2>
+    <p class="note">Deletes the balance, history and settings on this phone.</p>
+    <button class="btn danger" id="wipe">Delete everything</button>
+  </div>`;
+  scrollTo(0, 0);
+  const $ = id => document.getElementById(id), v = id => $(id).value.trim();
+  // topics
+  const tog = $('tog'), markT = () => tog.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', on.has(x.dataset.id)));
+  markT();
+  tog.onclick = e => { const x = e.target.closest('button'); if (!x) return; on.has(x.dataset.id) ? on.delete(x.dataset.id) : on.add(x.dataset.id); markT(); $('terr').textContent = ''; };
+  $('tall').onclick = () => { on = new Set(topics().map(t => t.id)); markT(); };
+  $('tsv').onclick = () => {
+    if (!on.size) return ($('terr').textContent = 'Turn on at least one topic.');
+    S.on = on.size === topics().length ? null : [...on]; save();
+    $('terr').textContent = 'Saved.';
+  };
+  // grade
+  let grade = S.grade;
+  const gr = $('gr'), mark = () => gr.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', +x.dataset.g === grade));
+  mark();
+  gr.onclick = e => { const x = e.target.closest('button'); if (x) { grade = +x.dataset.g; mark(); } };
+  $('back').onclick = home;
+  $('chk').onclick = () => { cur.mode = 'check'; cur.check = { i: 0, r: 0, left: 0, used: [] }; quiz(); };
+  $('paid').onclick = () => {
+    const c = toCents(v('pay'));
+    if (!c || c > S.balance) return ($('perr').textContent = `Enter an amount up to ${cash(S.balance)}.`);
+    S.balance -= c; S.paid += c; S.payouts.push({ t: Date.now(), c }); save(); parent();
+  };
+  $('sv').onclick = () => {
+    const rw = toCents(v('rw')), pn = toCents(v('pn')), cp = toCents(v('cp')), pin = v('pin');
+    if (!v('nm')) return ($('serr').textContent = 'Add a name.');
+    if (rw === null || pn === null || cp === null) return ($('serr').textContent = 'Check the dollar amounts.');
+    if (pin && !/^\d{4}$/.test(pin)) return ($('serr').textContent = 'The PIN needs 4 digits.');
+    if (grade !== S.grade) S.on = null;
+    Object.assign(S, { name: v('nm'), grade, reward: rw, penalty: pn, cap: cp });
+    if (pin) S.pin = pin;
+    save(); parent();
+    $('serr').textContent = 'Saved.';
+  };
+  const w = $('wipe');
+  w.onclick = () => {
+    if (w.dataset.sure) { try { localStorage.removeItem(KEY); } catch (e) {} S = null; return setup(); }
+    w.dataset.sure = 1; w.textContent = 'Tap again to delete everything';
+  };
+}
+
+S && S.v ? home() : setup();
+}
+</script>
+</body>
+</html>
