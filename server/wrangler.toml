@@ -13,4 +13,4 @@ crons = ["* * * * *"]
 [[d1_databases]]
 binding = "DB"
 database_name = "home-bucks"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "b9ad7031-c460-497d-948e-a11bd333e836"

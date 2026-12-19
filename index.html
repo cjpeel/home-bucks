@@ -187,7 +187,7 @@ const choreWeek = () => {
 };
 
 // ---------- reminders (web push from the Home Bucks server) ----------
-const SERVER = location.hostname === '127.0.0.1' ? 'http://127.0.0.1:8787' : 'https://home-bucks.REPLACE.workers.dev';
+const SERVER = location.hostname === '127.0.0.1' ? 'http://127.0.0.1:8787' : 'https://home-bucks.homebucks.workers.dev';
 const VAPID = 'BGsgj_8jm_jgGGLof7LXZyD7Ja-evItOaEPwF5l0kCKkZPwY3GyWUACqZeyM53CvhOI45ADv4GMxhoden5jBOQI';
 const canPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
