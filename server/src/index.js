@@ -6,10 +6,12 @@
 // days, times and amounts, and which chores were ticked today. No names of people.
 
 import { sendPush } from './push.js';
+import { localNow } from './util.js';
+import { family } from './family.js';
+export { localNow };
 
 const PUSH_HOSTS = /(^|\.)(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;
 const MAX_DEVICES = 20, MAX_CHORES = 40, NUDGE_AFTER = 60;
-const DOW = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
 
 export default {
   async fetch(req, env) {
@@ -22,10 +24,13 @@ export default {
     const out = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     const path = new URL(req.url).pathname;
-    if (req.method !== 'POST' || !['/sync', '/test'].includes(path)) return out({ error: 'not found' }, 404);
-    if (+(req.headers.get('Content-Length') || 0) > 20000) return out({ error: 'too big' }, 413);
+    const fam = ['/kid/sync', '/kid/link', '/parent/link', '/parent/unlink', '/parent/sync'].includes(path);
+    if (req.method !== 'POST' || !(fam || ['/sync', '/test'].includes(path))) return out({ error: 'not found' }, 404);
+    if (+(req.headers.get('Content-Length') || 0) > 200000) return out({ error: 'too big' }, 413);
     let b;
     try { b = await req.json(); } catch { return out({ error: 'bad json' }, 400); }
+    if (!b || typeof b !== 'object') return out({ error: 'bad json' }, 400);
+    if (fam) { const [body, status] = await family(path, b, env); return out(body, status || 200); }
     if (!b || typeof b.id !== 'string' || !/^[A-Za-z0-9_-]{22,64}$/.test(b.id)) return out({ error: 'bad id' }, 400);
 
     if (path === '/test') {
@@ -81,13 +86,6 @@ function clean(b, env) {
     }
   }
   return { sub: { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth } }, tz: b.tz, nudge: b.nudge !== false, chores, done };
-}
-
-export function localNow(tz, now = new Date()) {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
-    timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short', hourCycle: 'h23',
-  }).formatToParts(now).map(x => [x.type, x.value]));
-  return { date: `${p.year}-${p.month}-${p.day}`, dow: DOW[p.weekday], min: +p.hour * 60 + +p.minute };
 }
 
 const money = c => '$' + (c / 100).toFixed(2);
