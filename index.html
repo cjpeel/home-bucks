@@ -682,7 +682,10 @@ function parent() {
       box.innerHTML = `<div class="code">${j.code.slice(0, 4)} ${j.code.slice(4)}</div><p class="note">On your phone, open Home Bucks, choose "I'm a parent" (or "Add a child"), and type this code within ${j.minutes} minutes.</p>`;
     } catch (e) {
       const blocked = /load failed|failed to fetch|network/i.test(e.message);
-      box.innerHTML = `<p class="err">Couldn't get a code${blocked ? '' : ' (' + esc(e.message) + ')'}.</p>` + (blocked ? `<p class="note">This phone couldn't reach the Home Bucks server. If it has Screen Time website limits, add <b>home-bucks.homebucks.workers.dev</b> to the allowed websites (Settings › Screen Time › Content & Privacy Restrictions › App Store, Media, Web & Games › Web Content), then try again.</p>` : '');
+      let probe = '';
+      try { const t = await fetch(SERVER + '/', { cache: 'no-store' }); probe = 'test page ' + t.status; } catch (x) { probe = 'test page failed: ' + x.message; }
+      const details = `Details: ${e.name}: ${e.message} · ${probe} · online ${navigator.onLine} · ${standalone() ? 'home screen app' : 'Safari tab'} · v4`;
+      box.innerHTML = `<p class="err">Couldn't get a code${blocked ? '' : ' (' + esc(e.message) + ')'}.</p>` + (blocked ? `<p class="note">This phone couldn't reach the Home Bucks server. If it has Screen Time website limits, add <b>home-bucks.homebucks.workers.dev</b> to the allowed websites (Settings › Screen Time › Content & Privacy Restrictions › App Store, Media, Web & Games › Web Content), then try again.</p>` : '') + `<p class="note" style="-webkit-user-select:text;user-select:text">${esc(details)}</p>`;
     }
   };
   const rmsg = m => ($('rerr').textContent = m);
