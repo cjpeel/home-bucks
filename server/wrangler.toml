@@ -1,0 +1,16 @@
+name = "home-bucks"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+ORIGIN = "https://cjpeel.github.io"
+VAPID_PUBLIC = "BGsgj_8jm_jgGGLof7LXZyD7Ja-evItOaEPwF5l0kCKkZPwY3GyWUACqZeyM53CvhOI45ADv4GMxhoden5jBOQI"
+VAPID_SUBJECT = "https://cjpeel.github.io/home-bucks/"
+
+[triggers]
+crons = ["* * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "home-bucks"
+database_id = "00000000-0000-0000-0000-000000000000"

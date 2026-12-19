@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Math Bucks</title>
+<title>Home Bucks</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Math Bucks">
+<meta name="apple-mobile-web-app-title" content="Home Bucks">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0b3d2e">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -111,6 +111,26 @@ input{-webkit-user-select:text;user-select:text}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .banner{background:var(--gold);color:#3b2a00;border-radius:18px;padding:16px;margin-top:12px;font-size:17px}
 .banner b{font-size:22px;display:block}
+.chores{display:grid;gap:8px}
+.chore{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:12px;background:var(--bg2);border:1px solid rgba(255,255,255,.08);text-align:left;padding:10px 14px;min-height:60px}
+.chore .tick{width:32px;height:32px;border-radius:50%;border:2px solid var(--mint);display:grid;place-items:center;font-weight:800;font-size:17px}
+.chore.w .tick{background:rgba(255,197,49,.2);border-color:var(--gold);color:var(--gold)}
+.chore.p .tick{background:var(--mint);border-color:var(--mint);color:#0b3d2e}
+.chore b{display:block;font-weight:500;line-height:1.25}
+.chore small{display:block;color:#a9cbbb;font-size:13px}
+.chore .ca{color:var(--gold);font-weight:700}
+.chore.p .ca{color:var(--mint)}
+.dayt{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.dayt button{background:var(--key);color:var(--ink);padding:0;font-weight:500;font-size:14px}
+.dayt button[aria-pressed=true]{background:var(--gold);color:#3b2a00}
+.sbtn{background:var(--key);color:var(--ink);padding:6px 12px;font-size:15px;min-height:40px;font-weight:500}
+.sbtn.yes{background:light-dark(#0f8a55,#2f9e6c);color:#fff}
+.cl{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.cl:last-child{border:0}
+.cl>span{flex:1;line-height:1.3}
+.cl small{display:block;color:var(--soft);font-size:13px}
+.ghost{background:rgba(255,255,255,.1);color:#fff;width:100%;margin-top:10px;font-weight:500;padding:12px}
+input[type=time]{min-height:48px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -129,7 +149,7 @@ const dur = s => s < 60 ? Math.round(s) + ' s' : Math.round(s / 60) + ' min';
 const AWAY_LIMIT = 120, FAST = 4, SLOW = 300, CHECK_N = 5;
 let S = null;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-if (S && S.v) { S.flags ??= []; S.checks ??= []; S.on ??= null; }
+if (S && S.v) { S.flags ??= []; S.checks ??= []; S.on ??= null; S.chores ??= []; S.clog ??= {}; S.push ??= null; S.choreEarned ??= 0; }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const day = () => (S.days[dkey()] ??= { r: 0, t: 0, e: 0 });
 const topics = () => MB.topics[S.grade];
@@ -139,13 +159,83 @@ const flag = (k, extra = {}) => { S.flags.push({ t: Date.now(), k, topic: cur.to
 const weekAgo = () => Date.now() - 7 * 864e5;
 const weekAcc = () => { let r = 0, t = 0; for (let i = 0; i < 7; i++) { const d = new Date(); d.setDate(d.getDate() - i); const x = S.days[dkey(d)]; if (x) { r += x.r; t += x.t; } } return t ? Math.round(r / t * 100) : null; };
 
+// ---------- chores ----------
+// S.chores: [{id, name, amt (cents), days: [0-6, Sunday is 0], time: 'HH:MM' or ''}]
+// S.clog[date][choreId] = {s: 'w' (ticked, waiting for a parent) | 'p' (paid), t, c (cents paid)}
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const daysText = ds => { const k = [...ds].sort().join(''); return k === '0123456' ? 'Every day' : k === '12345' ? 'Weekdays' : k === '06' ? 'Weekends' : [...ds].sort().map(d => DAYS[d]).join(' '); };
+const time12 = t => t ? new Date('2000-01-01T' + t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '';
+const ago = k => { const d = Math.round((new Date(dkey() + 'T12:00') - new Date(k + 'T12:00')) / 864e5); return d === 0 ? 'Today' : d === 1 ? 'Yesterday' : new Date(k + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }); };
+const todays = () => S.chores.filter(c => c.days.includes(new Date().getDay()));
+const waiting = () => {
+  const out = [];
+  for (const [k, m] of Object.entries(S.clog)) for (const [id, e] of Object.entries(m)) {
+    const c = S.chores.find(x => x.id === id);
+    if (e.s === 'w' && c) out.push({ k, c, e });
+  }
+  return out.sort((a, b) => a.e.t - b.e.t);
+};
+const payChore = (k, c) => { const e = S.clog[k][c.id]; e.s = 'p'; e.c = c.amt; e.at = Date.now(); S.balance += c.amt; S.earned += c.amt; S.choreEarned += c.amt; };
+const choreWeek = () => {
+  let due = 0, done = 0; const missed = [];
+  for (let i = 1; i <= 7; i++) {
+    const d = new Date(); d.setDate(d.getDate() - i); const k = dkey(d);
+    if (S.created && d.getTime() < S.created - 864e5) continue;
+    for (const c of S.chores) if (c.days.includes(d.getDay()) && (!c.made || c.made <= new Date(k + 'T23:59:59').getTime())) { due++; if (S.clog[k]?.[c.id]) done++; else missed.push(DAYS[d.getDay()] + ' ' + c.name); }
+  }
+  return { due, done, missed };
+};
+
+// ---------- reminders (web push from the Home Bucks server) ----------
+const SERVER = location.hostname === '127.0.0.1' ? 'http://127.0.0.1:8787' : 'https://home-bucks.REPLACE.workers.dev';
+const VAPID = 'BGsgj_8jm_jgGGLof7LXZyD7Ja-evItOaEPwF5l0kCKkZPwY3GyWUACqZeyM53CvhOI45ADv4GMxhoden5jBOQI';
+const canPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const u8 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+const rid = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18)))).replace(/\+/g, '-').replace(/\//g, '_');
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+const post = (path, body) => fetch(SERVER + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+async function getSub() { const reg = await navigator.serviceWorker.getRegistration(); return reg ? reg.pushManager.getSubscription() : null; }
+async function sync(sub) {
+  if (!S || !S.push || !S.push.on || !canPush()) return false;
+  try {
+    sub = sub || await getSub();
+    if (!sub) return false;
+    const done = {};
+    for (const k of [dkey(), dkey(new Date(Date.now() - 864e5))]) done[k] = Object.keys(S.clog[k] || {});
+    const chores = S.chores.filter(c => c.time && c.days.length).map(({ id, name, amt, days, time }) => ({ id, name, amt, days, time }));
+    const r = await post('/sync', { id: S.push.id, sub: sub.toJSON(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, nudge: S.push.nudge !== false, chores, done });
+    if (r.ok) { S.push.synced = Date.now(); save(); }
+    return r.ok;
+  } catch (e) { return false; }
+}
+async function pushOn() {
+  if (!canPush()) return 'This phone can\'t do reminders here. Add Home Bucks to the Home Screen and open it from there.';
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') return 'Notifications are blocked. Turn them on in Settings › Notifications › Home Bucks.';
+  try {
+    const reg = await navigator.serviceWorker.register('sw.js');
+    await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(VAPID) });
+    S.push = { id: S.push?.id || rid(), on: true, nudge: S.push?.nudge ?? true }; save();
+    return (await sync(sub)) ? '' : 'Couldn\'t reach the reminder server. Check the internet and try again.';
+  } catch (e) { return 'Couldn\'t turn on reminders (' + e.message + ').'; }
+}
+async function pushOff() {
+  const p = S && S.push;
+  if (p) { p.on = false; save(); try { await post('/sync', { id: p.id, off: true }); } catch (e) {} }
+  try { const sub = await getSub(); if (sub) await sub.unsubscribe(); } catch (e) {}
+}
+const pushState = () => !S.push?.on ? 'off' : !canPush() || Notification.permission !== 'granted' ? 'blocked' : 'on';
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S?.push?.on) sync(); });
+
 // ---------- setup ----------
 function setup() {
   const g = { grade: 0 };
   app.onclick = null;
   app.innerHTML = `
-  <div class="top"><h1>Math <b>Bucks</b></h1></div>
-  <div class="hero"><div class="coin">$</div><p>Answer maths questions. Get them right, earn real money.</p></div>
+  <div class="top"><h1>Home <b>Bucks</b></h1></div>
+  <div class="hero"><div class="coin">$</div><p>Do your chores and answer maths questions to earn real money.</p></div>
   <div class="panel">
     <h2>Set up this phone</h2>
     <p class="note">For a parent to fill in. One phone per child.</p>
@@ -159,6 +249,7 @@ function setup() {
     <label for="pin">Parent PIN (4 digits, keep it secret)</label><input id="pin" inputmode="numeric" maxlength="4" autocomplete="off" type="password">
     <p class="err" id="err"></p>
     <button class="go" id="save">Start earning</button>
+    <p class="note">Add chores afterwards under Parent.</p>
   </div>`;
   const gr = document.getElementById('gr');
   const mark = () => gr.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.g === g.grade));
@@ -171,33 +262,68 @@ function setup() {
     if (!g.grade) return err('Pick a school year.');
     if (rw === null || pn === null || cp === null) return err('Check the dollar amounts.');
     if (!/^\d{4}$/.test(pin)) return err('The PIN needs 4 digits.');
-    S = { v: 1, name, grade: g.grade, reward: rw, penalty: pn, cap: cp, pin, balance: 0, earned: 0, paid: 0, payouts: [], stats: {}, days: {}, streak: 0, best: 0, flags: [], checks: [], on: null, created: Date.now() };
+    S = { v: 1, name, grade: g.grade, reward: rw, penalty: pn, cap: cp, pin, balance: 0, earned: 0, paid: 0, payouts: [], stats: {}, days: {}, streak: 0, best: 0, flags: [], checks: [], on: null, chores: [], clog: {}, push: null, choreEarned: 0, created: Date.now() };
     save(); home();
   };
 }
 
 // ---------- home ----------
+function choreList() {
+  if (!S.chores.length) return '';
+  const k = dkey(), tc = todays(), w = waiting().filter(x => x.k !== k).length;
+  const ps = pushState(), timed = S.chores.some(c => c.time);
+  let rem = '';
+  if (timed && ps !== 'on') {
+    if (!standalone() && /iPhone|iPad|iPod/.test(navigator.userAgent)) rem = `<p class="note">To get chore reminders, add Home Bucks to your Home Screen (Share › Add to Home Screen) and open it from there.</p>`;
+    else if (canPush()) rem = `<button class="ghost" id="remon">🔔 Turn on chore reminders</button><p class="err" id="remerr"></p>`;
+  }
+  return `
+  <h2>Today's chores</h2>
+  ${tc.length ? `<div class="chores" id="chores">${tc.map(c => {
+    const e = S.clog[k]?.[c.id], st = e?.s || '';
+    const sub = st === 'p' ? 'Paid' : st === 'w' ? 'Waiting for a parent to check · tap to undo' : c.time ? 'By ' + time12(c.time) : 'Any time today';
+    return `<button class="chore ${st}" data-c="${c.id}" aria-label="${esc(c.name)}, ${cash(c.amt)}, ${sub}"><span class="tick">${st === 'p' ? '✓' : st === 'w' ? '…' : ''}</span><span><b>${esc(c.name)}</b><small>${sub}</small></span><span class="ca">${cash(st === 'p' ? e.c : c.amt)}</span></button>`;
+  }).join('')}</div>` : `<p class="note" style="text-align:left">No chores today.</p>`}
+  ${w ? `<p class="note">${w} older chore${w > 1 ? 's' : ''} waiting for a parent to check.</p>` : ''}
+  ${rem}`;
+}
 function home() {
   cur.mode = 'earn'; cur.q = null;
   const d = day(), pct = S.cap ? Math.min(100, d.e / S.cap * 100) : 0, capped = S.cap && d.e >= S.cap;
   const chips = active().map(t => { const s = S.stats[t.id]; return `<button class="chip" data-t="${t.id}"><b>${t.name}</b><span>${s && s.t ? Math.round(s.r / s.t * 100) + '% right' : 'New'}</span></button>`; }).join('');
+  const owed = waiting().reduce((a, x) => a + x.c.amt, 0);
   app.innerHTML = `
-  <div class="top"><h1>Math <b>Bucks</b></h1><button class="link" id="par">Parent</button></div>
+  <div class="top"><h1>Home <b>Bucks</b></h1><button class="link" id="par">Parent</button></div>
   <section class="hero">
     <p>${esc(S.name)}, you're owed</p>
     <div class="bal" id="bal">${cash(S.balance)}</div>
-    <p>${S.paid ? 'Paid out so far ' + cash(S.paid) : 'Grade ' + S.grade + ' maths'}</p>
-    <div class="bar"><i style="width:${pct}%"></i></div>
-    <p>${capped ? 'Daily limit reached. Come back tomorrow to earn more.' : `Today ${cash(d.e)} of ${cash(S.cap)} · ${d.r} right`}${S.best ? ' · Best streak ' + S.best : ''}</p>
+    <p>${owed ? `+ ${cash(owed)} of chores to be checked` : S.paid ? 'Paid out so far ' + cash(S.paid) : ''}</p>
   </section>
+  ${choreList()}
+  <h2>Maths</h2>
+  <div class="bar" style="margin-top:0"><i style="width:${pct}%"></i></div>
+  <p class="meta" style="margin:0">${capped ? 'Daily maths limit reached. Come back tomorrow to earn more.' : `Today ${cash(d.e)} of ${cash(S.cap)} · ${d.r} right`}${S.best ? ' · Best streak ' + S.best : ''}</p>
   <button class="go" data-t="mix">${capped ? 'Practise anyway' : 'Start: mixed questions'}</button>
   <h2>${S.on ? "This term's topics" : 'Or pick a topic'}</h2>
   <div class="chips">${chips}</div>
-  <p class="note">Right answer +${cash(S.reward)}${S.penalty ? ' · Wrong answer −' + cash(S.penalty) : ''}<br>On no-calculator questions, stay in the app or they won't pay.</p>`;
-  app.onclick = e => {
+  <p class="note">Grade ${S.grade} maths · Right answer +${cash(S.reward)}${S.penalty ? ' · Wrong answer −' + cash(S.penalty) : ''}<br>On no-calculator questions, stay in the app or they won't pay.</p>`;
+  app.onclick = async e => {
     const b = e.target.closest('[data-t]');
     if (b) { cur.filter = b.dataset.t; quiz(); }
     if (e.target.closest('#par')) pinPad(parent);
+    const c = e.target.closest('[data-c]');
+    if (c) {
+      const k = dkey(), m = (S.clog[k] ??= {}), x = m[c.dataset.c];
+      if (x?.s === 'p') return;
+      if (x) delete m[c.dataset.c]; else m[c.dataset.c] = { s: 'w', t: Date.now() };
+      save(); home(); sync();
+    }
+    if (e.target.closest('#remon')) {
+      const btn = e.target.closest('#remon'); btn.disabled = true; btn.textContent = 'Turning on…';
+      const err = await pushOn();
+      if (err) { btn.disabled = false; btn.textContent = '🔔 Turn on chore reminders'; document.getElementById('remerr').textContent = err; }
+      else home();
+    }
   };
 }
 
@@ -402,19 +528,41 @@ function parent() {
     bannerHtml = `<div class="banner"><b>Payday check: ${b.r} of ${CHECK_N}</b>${wa !== null ? `In the app this week they got ${wa}% right. ` : ''}${gap ? 'That\'s a big gap, so it\'s worth a chat before paying.' : wa !== null && wa - p >= 15 ? 'A bit lower than in the app, which can just be nerves.' : 'That matches how they do in the app.'}${b.left ? ` They left the app ${b.left} time${b.left > 1 ? 's' : ''} during the check.` : ''}</div>`;
   }
   let on = new Set(S.on || topics().map(t => t.id));
+  const wl = waiting(), cw = choreWeek(), ps = pushState();
   app.innerHTML = `
   <div class="top"><button class="link" id="back">‹ Done</button><h1>Parent</h1></div>
   ${bannerHtml}
+  ${wl.length ? `<div class="panel">
+    <h2>Chores to check</h2>
+    <p class="note">${esc(S.name)} says these are done. Have a look, then pay or send back.</p>
+    ${wl.map((x, i) => `<div class="cl"><span>${esc(x.c.name)}<small>${ago(x.k)} · ${cash(x.c.amt)}</small></span><button class="sbtn" data-no="${i}">Not done</button><button class="sbtn yes" data-yes="${i}">Pay</button></div>`).join('')}
+    ${wl.length > 1 ? `<button class="btn" id="payall" style="margin-top:10px">Pay all ${cash(wl.reduce((a, x) => a + x.c.amt, 0))}</button>` : ''}
+  </div>` : ''}
   <div class="panel">
     <h2>${esc(S.name)} is owed</h2>
     <div class="big">${cash(S.balance)}</div>
     <div class="row"><span>Earned in total</span><b>${cash(S.earned)}</b></div>
     <div class="row"><span>Paid out in total</span><b>${cash(S.paid)}</b></div>
+    ${S.choreEarned ? `<div class="row"><span>From chores</span><b>${cash(S.choreEarned)}</b></div>` : ''}
     <div class="row"><span>Questions answered</span><b>${all.t} (${all.t ? Math.round(all.r / all.t * 100) : 0}% right)</b></div>
     <label for="pay">Amount paid ($)</label>
     <div style="display:flex;gap:8px"><input id="pay" inputmode="decimal" value="${(S.balance / 100).toFixed(2)}"><button class="btn" id="paid">Mark paid</button></div>
     <p class="err" id="perr"></p>
     ${S.payouts.slice(-5).reverse().map(p => `<div class="row"><span>${new Date(p.t).toLocaleDateString()}</span><span>${cash(p.c)}</span></div>`).join('')}
+  </div>
+  <div class="panel">
+    <h2>Chores</h2>
+    ${S.chores.length ? S.chores.map(c => `<div class="cl"><span>${esc(c.name)}<small>${cash(c.amt)} · ${daysText(c.days)}${c.time ? ' · reminder ' + time12(c.time) : ''}</small></span><button class="sbtn" data-ed="${c.id}">Edit</button></div>`).join('') : `<p class="note">No chores yet. Add the jobs ${esc(S.name)} can earn from, like making the bed or feeding the dog.</p>`}
+    <button class="btn" id="addc" style="margin-top:10px">Add a chore</button>
+    ${cw.due ? `<p class="note" style="margin-top:12px">Last 7 days: ${cw.done} of ${cw.due} done.${cw.missed.length ? ' Missed: ' + esc(cw.missed.slice(0, 6).join(', ')) + (cw.missed.length > 6 ? '…' : '') : ''}</p>` : ''}
+  </div>
+  <div class="panel">
+    <h2>Chore reminders</h2>
+    ${ps === 'on' ? `<p class="note">On. This phone gets a reminder when a chore with a reminder time is due${S.push.nudge !== false ? ', and another an hour later if it isn\'t ticked off' : ''}.</p>
+      <div class="btns"><button class="btn" id="rtest">Send a test</button><button class="sbtn" id="rnudge">${S.push.nudge !== false ? 'Turn off the second reminder' : 'Turn on the second reminder'}</button><button class="sbtn" id="roff">Turn reminders off</button></div>`
+    : ps === 'blocked' ? `<p class="note"><span class="flag">Notifications are switched off on this phone.</span> Turn them back on in Settings › Notifications › Home Bucks.</p>`
+    : `<p class="note">Off. ${!S.chores.some(c => c.time) ? 'Give a chore a reminder time, then turn reminders on from the home screen.' : standalone() || !/iPhone|iPad|iPod/.test(navigator.userAgent) ? 'Tap "Turn on chore reminders" on the home screen.' : 'Reminders only work once Home Bucks is added to the Home Screen and opened from there.'}</p>`}
+    <p class="err" id="rerr"></p>
   </div>
   <div class="panel">
     <h2>Payday check</h2>
@@ -476,6 +624,21 @@ function parent() {
   mark();
   gr.onclick = e => { const x = e.target.closest('button'); if (x) { grade = +x.dataset.g; mark(); } };
   $('back').onclick = home;
+  app.onclick = e => {
+    const y = e.target.closest('[data-yes]'), n = e.target.closest('[data-no]'), ed = e.target.closest('[data-ed]');
+    if (y) { const x = wl[+y.dataset.yes]; payChore(x.k, x.c); save(); sync(); parent(); }
+    if (n) { const x = wl[+n.dataset.no]; delete S.clog[x.k][x.c.id]; save(); sync(); parent(); }
+    if (ed) choreEdit(ed.dataset.ed);
+  };
+  if ($('payall')) $('payall').onclick = () => { wl.forEach(x => payChore(x.k, x.c)); save(); sync(); parent(); };
+  $('addc').onclick = () => choreEdit(null);
+  const rmsg = m => ($('rerr').textContent = m);
+  if ($('rtest')) $('rtest').onclick = async () => {
+    rmsg('Sending…');
+    try { await sync(); const r = await post('/test', { id: S.push.id }); rmsg(r.ok ? 'Sent. It should pop up in a few seconds.' : 'The server couldn\'t send it. Try turning reminders off and on again.'); } catch (e) { rmsg('Couldn\'t reach the reminder server.'); }
+  };
+  if ($('rnudge')) $('rnudge').onclick = async () => { S.push.nudge = S.push.nudge === false; save(); await sync(); parent(); };
+  if ($('roff')) $('roff').onclick = async () => { await pushOff(); parent(); };
   $('chk').onclick = () => { cur.mode = 'check'; cur.check = { i: 0, r: 0, left: 0, used: [] }; quiz(); };
   $('paid').onclick = () => {
     const c = toCents(v('pay'));
@@ -495,12 +658,57 @@ function parent() {
   };
   const w = $('wipe');
   w.onclick = () => {
-    if (w.dataset.sure) { try { localStorage.removeItem(KEY); } catch (e) {} S = null; return setup(); }
+    if (w.dataset.sure) { pushOff(); try { localStorage.removeItem(KEY); } catch (e) {} S = null; return setup(); }
     w.dataset.sure = 1; w.textContent = 'Tap again to delete everything';
   };
 }
 
-S && S.v ? home() : setup();
+// ---------- add or edit a chore (parent) ----------
+function choreEdit(id) {
+  const c = S.chores.find(x => x.id === id), days = new Set(c ? c.days : [0, 1, 2, 3, 4, 5, 6]);
+  app.onclick = null;
+  app.innerHTML = `
+  <div class="top"><button class="link" id="back">‹ Parent</button><h1>${c ? 'Edit chore' : 'New chore'}</h1></div>
+  <div class="panel">
+    <label for="cn">Chore</label><input id="cn" maxlength="40" autocomplete="off" placeholder="e.g. Feed the dog" value="${c ? esc(c.name) : ''}">
+    <label for="ca">Pays ($)</label><input id="ca" inputmode="decimal" value="${c ? (c.amt / 100).toFixed(2) : '0.50'}">
+    <label>Days</label>
+    <div class="dayt" id="dt">${DAYS.map((d, i) => `<button type="button" data-d="${i}">${d}</button>`).join('')}</div>
+    <div class="btns"><button type="button" class="sbtn" data-q="0123456">Every day</button><button type="button" class="sbtn" data-q="12345">Weekdays</button><button type="button" class="sbtn" data-q="06">Weekends</button></div>
+    <label for="ct">Reminder time (optional)</label><input id="ct" type="time" value="${c ? c.time : ''}">
+    <p class="note">Leave it empty for no reminder. Reminders need to be turned on once on this phone.</p>
+    <p class="err" id="cerr"></p>
+    <button class="go" id="csave">${c ? 'Save' : 'Add chore'}</button>
+    ${c ? '<button class="btn danger" id="cdel" style="margin-top:16px;width:100%">Delete this chore</button>' : ''}
+  </div>`;
+  scrollTo(0, 0);
+  const $ = x => document.getElementById(x), dt = $('dt');
+  const mark = () => dt.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', days.has(+b.dataset.d)));
+  mark();
+  dt.onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; const d = +b.dataset.d; days.has(d) ? days.delete(d) : days.add(d); mark(); };
+  document.querySelectorAll('[data-q]').forEach(b => (b.onclick = () => { days.clear(); [...b.dataset.q].forEach(d => days.add(+d)); mark(); }));
+  $('back').onclick = parent;
+  $('csave').onclick = () => {
+    const name = $('cn').value.trim(), amt = toCents($('ca').value), time = $('ct').value;
+    if (!name) return ($('cerr').textContent = 'Give the chore a name.');
+    if (amt === null) return ($('cerr').textContent = 'Check the amount.');
+    if (!days.size) return ($('cerr').textContent = 'Pick at least one day.');
+    const v = { name, amt, days: [...days].sort(), time: /^\d{2}:\d{2}$/.test(time) ? time : '' };
+    if (c) Object.assign(c, v); else S.chores.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), made: Date.now(), ...v });
+    save(); sync(); parent();
+  };
+  if ($('cdel')) {
+    const d = $('cdel');
+    d.onclick = () => {
+      if (!d.dataset.sure) { d.dataset.sure = 1; d.textContent = 'Tap again to delete'; return; }
+      S.chores = S.chores.filter(x => x.id !== c.id);
+      for (const m of Object.values(S.clog)) if (m[c.id]?.s === 'w') delete m[c.id];
+      save(); sync(); parent();
+    };
+  }
+}
+
+if (S && S.v) { home(); if (S.push?.on) sync(); } else setup();
 }
 </script>
 </body>
