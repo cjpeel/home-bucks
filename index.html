@@ -170,6 +170,7 @@ const SUBJS = [{ id: 'maths', name: 'Maths', topics: MB.topics }, ...['english',
 const subj = (id = S.subj) => SUBJS.find(x => x.id === id) || SUBJS[0];
 const topics = (id = S.subj) => subj(id).topics[S.grade] || [];
 const active = (id = S.subj) => { const on = S.ons[subj(id).id], a = on ? topics(id).filter(t => on.includes(t.id)) : []; return a.length ? a : topics(id); };
+const topicsG = (id, g) => (SUBJS.find(x => x.id === id)?.topics[g]) || [];
 const subjOf = t => SUBJS.find(x => (x.topics[S.grade] || []).includes(t)) || SUBJS[0];
 const cur = { mode: 'earn', filter: 'mix', last: null, q: null, input: '', done: false, topic: null, check: null };
 const flag = (k, extra = {}) => { S.flags.push({ t: Date.now(), k, topic: cur.topic?.name || '', ...extra }); if (S.flags.length > 300) S.flags.splice(0, S.flags.length - 300); save(); };
@@ -653,6 +654,7 @@ function parent() {
   $('tsv').onclick = () => {
     if (!on.size) return ($('terr').textContent = 'Turn on at least one topic.');
     S.ons[ts] = on.size === topics(ts).length ? null : [...on]; save();
+    addEv('st', { v: { ons: { [ts]: S.ons[ts] } } });
     $('terr').textContent = subj(ts).name + ' topics saved.';
   };
   // grade
@@ -677,7 +679,10 @@ function parent() {
       const r = await post('/kid/link', { id: hid(), tok: S.htok }), j = await r.json();
       if (!r.ok) throw new Error(j.error);
       box.innerHTML = `<div class="code">${j.code.slice(0, 4)} ${j.code.slice(4)}</div><p class="note">On your phone, open Home Bucks, choose "I'm a parent" (or "Add a child"), and type this code within ${j.minutes} minutes.</p>`;
-    } catch (e) { box.innerHTML = '<p class="err">Couldn\'t get a code. Check the internet and try again.</p>'; }
+    } catch (e) {
+      const blocked = /load failed|failed to fetch|network/i.test(e.message);
+      box.innerHTML = `<p class="err">Couldn't get a code${blocked ? '' : ' (' + esc(e.message) + ')'}.</p>` + (blocked ? `<p class="note">This phone couldn't reach the Home Bucks server. If it has Screen Time website limits, add <b>home-bucks.homebucks.workers.dev</b> to the allowed websites (Settings › Screen Time › Content & Privacy Restrictions › App Store, Media, Web & Games › Web Content), then try again.</p>` : '');
+    }
   };
   const rmsg = m => ($('rerr').textContent = m);
   if ($('rtest')) $('rtest').onclick = async () => {
@@ -700,7 +705,9 @@ function parent() {
     if (grade !== S.grade) S.ons = {};
     Object.assign(S, { name: v('nm'), grade, reward: rw, penalty: pn, cap: cp });
     if (pin) S.pin = pin;
-    save(); parent();
+    save();
+    addEv('st', { v: { grade, reward: rw, penalty: pn, cap: cp, ...(pin ? { pin } : {}) } });
+    parent();
     $('serr').textContent = 'Saved.';
   };
   const w = $('wipe');
@@ -766,13 +773,25 @@ const hid = () => (S.hid ||= (S.push?.id || rid()));
 function recompute() {
   const f = HB.fold(S.ev);
   Object.assign(S, { chores: f.chores, clog: f.clog, payouts: f.payouts, choreEarned: f.choreEarned, paid: f.paid });
+  const st = f.settings;
+  // Settings from the shared history always win (later changes, from either phone, come last).
+  if (st.t) {
+    if (st.grade && st.grade !== S.grade) { S.grade = st.grade; S.ons = {}; }
+    for (const k of ['reward', 'penalty', 'cap', 'pin']) if (st[k] !== undefined) S[k] = st[k];
+    if (st.ons) S.ons = { ...S.ons, ...st.ons };
+  }
   S.balance = S.base + S.mathsNet + f.choreEarned - f.paid;
 }
 function addEv(k, o, after = 0) {
   S.ev.push({ i: rid().slice(0, 16), t: Math.max(Date.now(), after + 1), k, ...o });
   recompute(); save(); sync(); hsync();
 }
-const snap = () => { const d = S.days[dkey()] || { e: 0, r: 0, t: 0 }; return { base: S.base, mathsNet: S.mathsNet, grade: S.grade, todayE: d.e, todayR: d.r, todayT: d.t, acc7: weekAcc(), flags7: S.flags.filter(f => f.t > weekAgo()).length, streak: S.streak, reminders: pushState() }; };
+const snap = () => {
+  const d = S.days[dkey()] || { e: 0, r: 0, t: 0 };
+  const days = [...Array(7)].map((_, i) => { const x = new Date(); x.setDate(x.getDate() - 6 + i); const k = dkey(x); return { k, ...(S.days[k] || { e: 0, r: 0, t: 0 }) }; });
+  return { base: S.base, mathsNet: S.mathsNet, grade: S.grade, todayE: d.e, todayR: d.r, todayT: d.t, acc7: weekAcc(), flags7: S.flags.filter(f => f.t > weekAgo()).length, streak: S.streak, best: S.best, reminders: pushState(),
+    stT: HB.fold(S.ev).settings.t || 0, stats: S.stats, flags: S.flags.filter(f => f.t > weekAgo()).slice(-20), checks: S.checks.slice(-5), days, cfg: { reward: S.reward, penalty: S.penalty, cap: S.cap, ons: S.ons } };
+};
 let hBusy = false, hAgain = false;
 async function hsync() {
   if (!S?.link) return false;
@@ -791,6 +810,7 @@ async function hsync() {
     recompute(); save();
     if (JSON.stringify(S.chores) !== before) sync();
     if (news.length && app.dataset.screen === 'home') home();
+    if (news.some(e => e.k === 'st')) hAgain = true; // send a summary that shows the new settings
     return true;
   } catch (e) { return false; }
   finally { hBusy = false; if (hAgain) { hAgain = false; setTimeout(hsync, 50); } }
@@ -922,7 +942,11 @@ function pkid(i) {
   const k = P.kids[i];
   if (!k) return phome();
   pScreen = () => pkid(i);
-  const v = kv(k), sn = v.sn;
+  // Settings in the shared history are what the child's phone uses; the snapshot fills in anything never changed here.
+  const v = kv(k), sn = v.sn, st = v.settings, pending = !!(st.t && st.t > (sn.stT || 0));
+  const pick = key => (st[key] !== undefined ? st[key] : sn.cfg?.[key] ?? 0);
+  const cfg = { grade: st.grade || sn.grade || 7, reward: pick('reward'), penalty: pick('penalty'), cap: pick('cap') };
+  cfg.ons = st.grade && st.grade !== sn.grade ? { ...(st.ons || {}) } : { ...(sn.cfg?.ons || {}), ...(st.ons || {}) };
   app.onclick = null;
   app.dataset.screen = '';
   app.innerHTML = `
@@ -953,9 +977,38 @@ function pkid(i) {
     <h2>Schoolwork</h2>
     ${sn.at ? `<div class="row"><span>Today</span><b>${cash(sn.todayE || 0)} · ${sn.todayR || 0} of ${sn.todayT || 0} right</b></div>
     <div class="row"><span>Right this week</span><b>${sn.acc7 === null || sn.acc7 === undefined ? '–' : sn.acc7 + '%'}</b></div>
-    <div class="row"><span>Things to look at (7 days)</span><b${sn.flags7 ? ' class="flag"' : ''}>${sn.flags7 || 0}</b></div>
-    <p class="note">Details, topics, the payday check and settings are under Parent on ${esc(k.name)}'s phone.</p>` : `<p class="note">Nothing yet. It shows once ${esc(k.name)}'s phone has synced.</p>`}
+    <div class="row"><span>Best streak</span><b>${sn.best || 0}</b></div>
+    ${(sn.days || []).length ? `<h2 style="font-size:16px;margin:14px 0 4px">Last 7 days</h2>` + sn.days.map(d => `<div class="row"><span>${ago(d.k)}</span><span>${d.t ? `${d.r} of ${d.t} right · ${cash(d.e)}` : '–'}</span></div>`).join('') : ''}` : `<p class="note">Nothing yet. It shows once ${esc(k.name)}'s phone has synced.</p>`}
     <p class="note">${seen(sn.at)}</p>
+  </div>
+  <div class="panel">
+    <h2>Things to look at</h2>
+    <p class="note">Last 7 days. One or two can be innocent, like a message coming in. A pattern is worth a chat.</p>
+    ${Object.keys(FLAG).map(f => { const c = (sn.flags || []).filter(x => x.k === f).length; return `<div class="row"><span>${FLAG[f][0]}</span><b${c ? ' class="flag"' : ''}>${c}</b></div>`; }).join('')}
+    ${(sn.flags || []).length ? '<h2 style="font-size:16px;margin-top:14px">Most recent</h2>' + sn.flags.slice(-8).reverse().map(f => `<div class="row"><span>${when(f.t)} · ${esc(f.topic)}</span><span>${FLAG[f.k][0].split(' ').slice(0, 3).join(' ')}${FLAG[f.k][1](f) ? ', ' + FLAG[f.k][1](f) : ''}</span></div>`).join('') : ''}
+    ${(sn.checks || []).length ? '<h2 style="font-size:16px;margin-top:14px">Payday checks</h2>' + sn.checks.slice().reverse().map(c => `<div class="row"><span>${when(c.t)}</span><span${c.app !== null && c.app - Math.round(c.r / c.n * 100) >= 30 ? ' class="flag"' : ''}>${c.r} of ${c.n}${c.app !== null ? ` · app ${c.app}%` : ''}</span></div>`).join('') : ''}
+    <p class="note">The payday check is done on ${esc(k.name)}'s phone (Parent › Payday check), so you can watch.</p>
+  </div>
+  <div class="panel">
+    <h2>This term's topics</h2>
+    <p class="note">Turn on the units they're doing in class (see each class page on ManageBac). Mixed questions only come from these.</p>
+    <div class="subj" id="tsub" style="margin-bottom:10px">${SUBJS.map(x => `<button type="button" data-ts="${x.id}">${x.name}</button>`).join('')}</div>
+    <div class="tog" id="tog"></div>
+    <div class="btns"><button class="btn" id="tsv">Save topics</button><button class="btn" id="tall" style="background:var(--key);color:var(--ink)">Turn all on</button></div>
+    <p class="err" id="terr"></p>
+  </div>
+  <div class="panel"><h2>How they're doing by topic</h2>${SUBJS.map(x => `<h2 style="font-size:16px;margin:14px 0 4px">${x.name}</h2>` + topicsG(x.id, cfg.grade).map(t => { const st = (sn.stats || {})[t.id] || { r: 0, t: 0 }, p = st.t ? Math.round(st.r / st.t * 100) : null; return `<div class="acc"><span>${t.name}</span><div class="bar"><i style="width:${p ?? 0}%"></i></div><span>${p === null ? '–' : p + '%'}</span></div>`; }).join('')).join('')}</div>
+  <div class="panel">
+    <h2>Settings</h2>
+    <label>School year</label>
+    <div class="seg" id="gr"><button type="button" data-g="7">Grade 7<small>IB MYP Year 2</small></button><button type="button" data-g="9">Grade 9<small>IB MYP Year 4</small></button></div>
+    <label for="rw">Earned per right answer ($)</label><input id="rw" inputmode="decimal" value="${(cfg.reward / 100).toFixed(2)}">
+    <label for="pn">Taken off per wrong answer ($)</label><input id="pn" inputmode="decimal" value="${(cfg.penalty / 100).toFixed(2)}">
+    <label for="cp">Most they can earn in a day ($)</label><input id="cp" inputmode="decimal" value="${(cfg.cap / 100).toFixed(2)}">
+    <label for="pin">New PIN for ${esc(k.name)}'s phone (leave empty to keep)</label><input id="pin" inputmode="numeric" maxlength="4" type="password" autocomplete="off">
+    <p class="err" id="serr"></p>
+    <button class="btn" id="sv">Save settings</button>
+    ${pending ? `<p class="note">Changes reach ${esc(k.name)}'s phone the next time Home Bucks is opened there.</p>` : ''}
   </div>
   <div class="panel">
     <h2>Unlink</h2>
@@ -977,6 +1030,36 @@ function pkid(i) {
     const c = toCents($('pay').value);
     if (!c || c > Math.max(0, v.bal)) return ($('perr').textContent = `Enter an amount up to ${cash(Math.max(0, v.bal))}.`);
     pAdd(k, 'po', { a: c }); pkid(i);
+  };
+  // topics
+  let ts = SUBJS[0].id, on;
+  const tlist = id => topicsG(id, cfg.grade), tog = $('tog');
+  const markT = () => {
+    $('tsub').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.ts === ts));
+    tog.innerHTML = tlist(ts).map(t => `<button type="button" data-id="${t.id}" aria-pressed="${on.has(t.id)}">${t.name}</button>`).join('');
+  };
+  const pickS = id => { ts = id; on = new Set(cfg.ons[id] || tlist(id).map(t => t.id)); markT(); $('terr').textContent = ''; };
+  pickS(ts);
+  $('tsub').onclick = e => { const x = e.target.closest('[data-ts]'); if (x) pickS(x.dataset.ts); };
+  tog.onclick = e => { const x = e.target.closest('[data-id]'); if (!x) return; e.stopPropagation(); on.has(x.dataset.id) ? on.delete(x.dataset.id) : on.add(x.dataset.id); markT(); };
+  $('tall').onclick = () => { on = new Set(tlist(ts).map(t => t.id)); markT(); };
+  $('tsv').onclick = () => {
+    if (!on.size) return ($('terr').textContent = 'Turn on at least one topic.');
+    const val = on.size === tlist(ts).length ? null : [...on], name = SUBJS.find(x => x.id === ts).name;
+    pAdd(k, 'st', { v: { grade: cfg.grade, ons: { [ts]: val } } });
+    cfg.ons[ts] = val; $('terr').textContent = name + ' topics saved.';
+  };
+  // settings
+  let grade = cfg.grade;
+  const gr = $('gr'), markG = () => gr.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', +x.dataset.g === grade));
+  markG();
+  gr.onclick = e => { const x = e.target.closest('button'); if (x) { grade = +x.dataset.g; markG(); } };
+  $('sv').onclick = () => {
+    const rw = toCents($('rw').value), pn = toCents($('pn').value), cp = toCents($('cp').value), pin = $('pin').value.trim();
+    if (rw === null || pn === null || cp === null) return ($('serr').textContent = 'Check the dollar amounts.');
+    if (pin && !/^\d{4}$/.test(pin)) return ($('serr').textContent = 'The PIN needs 4 digits.');
+    pAdd(k, 'st', { v: { grade, reward: rw, penalty: pn, cap: cp, ...(pin ? { pin } : {}) } });
+    pkid(i); document.getElementById('serr').textContent = 'Saved.';
   };
   const u = $('unl');
   u.onclick = async () => {

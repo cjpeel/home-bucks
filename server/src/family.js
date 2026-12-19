@@ -91,8 +91,18 @@ async function afterChange(env, kid, fresh, by) {
 
 const cleanSnap = s => {
   if (!s || typeof s !== 'object') return {};
-  const n = x => (Number.isFinite(+x) ? Math.round(+x) : 0);
-  const o = { base: n(s.base), mathsNet: n(s.mathsNet), grade: n(s.grade), todayE: n(s.todayE), todayR: n(s.todayR), todayT: n(s.todayT), acc7: s.acc7 === null ? null : n(s.acc7), flags7: n(s.flags7), streak: n(s.streak), reminders: ['on', 'off', 'blocked'].includes(s.reminders) ? s.reminders : 'off', at: Date.now() };
+  const n = x => (Number.isFinite(+x) ? Math.round(+x) : 0), str = (x, m) => String(x ?? '').slice(0, m);
+  const tid = x => typeof x === 'string' && /^[a-z0-9.]{1,16}$/.test(x);
+  const o = { base: n(s.base), mathsNet: n(s.mathsNet), grade: n(s.grade), todayE: n(s.todayE), todayR: n(s.todayR), todayT: n(s.todayT), acc7: s.acc7 === null ? null : n(s.acc7), flags7: n(s.flags7), streak: n(s.streak), best: n(s.best), reminders: ['on', 'off', 'blocked'].includes(s.reminders) ? s.reminders : 'off', stT: n(s.stT), at: Date.now() };
+  if (s.stats && typeof s.stats === 'object') { o.stats = {}; for (const [k, v] of Object.entries(s.stats).slice(0, 120)) if (tid(k) && v) o.stats[k] = { r: n(v.r), t: n(v.t) }; }
+  if (Array.isArray(s.flags)) o.flags = s.flags.slice(-20).filter(f => f && ['left', 'away', 'fast', 'slow', 'copy'].includes(f.k)).map(f => ({ t: n(f.t), k: f.k, topic: str(f.topic, 40), s: n(f.s), ok: !!f.ok }));
+  if (Array.isArray(s.checks)) o.checks = s.checks.slice(-5).filter(Boolean).map(c => ({ t: n(c.t), r: n(c.r), n: n(c.n), app: c.app === null ? null : n(c.app), left: n(c.left) }));
+  if (Array.isArray(s.days)) o.days = s.days.slice(-7).filter(d => d && /^\d{4}-\d{2}-\d{2}$/.test(d.k)).map(d => ({ k: d.k, e: n(d.e), r: n(d.r), t: n(d.t) }));
+  if (s.cfg && typeof s.cfg === 'object') {
+    const c = s.cfg;
+    o.cfg = { reward: n(c.reward), penalty: n(c.penalty), cap: n(c.cap), ons: {} };
+    if (c.ons && typeof c.ons === 'object') for (const [sj, ids] of Object.entries(c.ons).slice(0, 8)) if (/^[a-z]{2,12}$/.test(sj)) o.cfg.ons[sj] = Array.isArray(ids) ? ids.filter(tid).slice(0, 40) : null;
+  }
   return o;
 };
 
