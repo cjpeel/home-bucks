@@ -24,6 +24,7 @@ export default {
     const out = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     const path = new URL(req.url).pathname;
+    if (req.method === 'GET' && path === '/') return new Response('<!DOCTYPE html><meta name="viewport" content="width=device-width"><body style="font:20px system-ui;padding:24px;background:#0b3d2e;color:#fff"><h1 style="color:#ffc531">Home Bucks server is working</h1><p>If you can read this on a child\'s phone, the phone can reach the server.</p>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     const fam = ['/kid/sync', '/kid/link', '/parent/link', '/parent/unlink', '/parent/sync'].includes(path);
     if (req.method !== 'POST' || !(fam || ['/sync', '/test'].includes(path))) return out({ error: 'not found' }, 404);
     if (+(req.headers.get('Content-Length') || 0) > 200000) return out({ error: 'too big' }, 413);
