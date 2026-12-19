@@ -7,6 +7,10 @@ ORIGIN = "https://cjpeel.github.io"
 VAPID_PUBLIC = "BGsgj_8jm_jgGGLof7LXZyD7Ja-evItOaEPwF5l0kCKkZPwY3GyWUACqZeyM53CvhOI45ADv4GMxhoden5jBOQI"
 VAPID_SUBJECT = "https://cjpeel.github.io/home-bucks/"
 
+# The app itself, copied in by build.sh. API paths fall through to the Worker.
+[assets]
+directory = "./public"
+
 [triggers]
 crons = ["* * * * *"]
 

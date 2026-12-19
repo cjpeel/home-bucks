@@ -14,7 +14,10 @@ const PUSH_HOSTS = /(^|\.)(push\.apple\.com|fcm\.googleapis\.com|push\.services\
 const MAX_DEVICES = 20, MAX_CHORES = 40, NUDGE_AFTER = 60;
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
+    // Temporary diagnostics while sorting out linking: time, method, path, browser type, origin. No bodies.
+    const path0 = new URL(req.url).pathname, ua = (req.headers.get('User-Agent') || '').slice(0, 120), og = req.headers.get('Origin') || '';
+    ctx.waitUntil(env.DB.prepare('INSERT INTO hits (t, m, p, ua, o) VALUES (?, ?, ?, ?, ?)').bind(Date.now(), req.method, path0, ua, og).run().catch(() => {}));
     const cors = {
       'Access-Control-Allow-Origin': env.ORIGIN,
       'Access-Control-Allow-Methods': 'POST, OPTIONS',

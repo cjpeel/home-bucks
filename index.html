@@ -205,7 +205,8 @@ const choreWeek = () => {
 };
 
 // ---------- reminders (web push from the Home Bucks server) ----------
-const SERVER = ['127.0.0.1', 'localhost'].includes(location.hostname) ? 'http://127.0.0.1:8787' : 'https://home-bucks.homebucks.workers.dev';
+// The app is served by the Home Bucks server itself, so requests stay on the same address.
+const SERVER = location.hostname.endsWith('.workers.dev') || location.port === '8787' ? '' : ['127.0.0.1', 'localhost'].includes(location.hostname) ? 'http://127.0.0.1:8787' : 'https://home-bucks.homebucks.workers.dev';
 const VAPID = 'BGsgj_8jm_jgGGLof7LXZyD7Ja-evItOaEPwF5l0kCKkZPwY3GyWUACqZeyM53CvhOI45ADv4GMxhoden5jBOQI';
 const canPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -1078,6 +1079,41 @@ function startParent() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) psync(); });
 }
 
+// Home Bucks moved from GitHub Pages to the server's own address: some iPhones blocked the app's requests to a second site.
+// The old address hands this phone's data to the new one in the link's # part, which never leaves the phone.
+const NEW_HOME = 'https://home-bucks.homebucks.workers.dev/';
+const b64e = t => btoa(String.fromCharCode(...new TextEncoder().encode(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64d = t => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
+let movedHere = false;
+if (location.hash.startsWith('#move=')) {
+  try {
+    const d = JSON.parse(b64d(location.hash.slice(6)));
+    if (d.k && !localStorage.getItem(KEY)) {
+      const k = JSON.parse(d.k); k.hid ||= k.push?.id; k.push = null; // reminders need turning on again here
+      localStorage.setItem(KEY, JSON.stringify(k));
+    }
+    if (d.p && !localStorage.getItem(PKEY)) { const q = JSON.parse(d.p); q.push = { on: false }; localStorage.setItem(PKEY, JSON.stringify(q)); }
+    movedHere = true;
+  } catch (e) {}
+  history.replaceState(null, '', location.pathname);
+  if (movedHere) { location.reload(); }
+}
+if (movedHere) { /* reloading with the moved data */ }
+else if (location.hostname === 'cjpeel.github.io' || location.search === '?oldhome') {
+  const data = { k: localStorage.getItem(KEY), p: localStorage.getItem(PKEY) };
+  const url = NEW_HOME + (data.k || data.p ? '#move=' + b64e(JSON.stringify(data)) : '');
+  app.innerHTML = `<h1>Home Bucks has moved</h1>
+    <div class="panel"><p>Home Bucks now lives at a new address, so it works on every phone. Everything on this phone comes with it.</p>
+    <a class="btn" style="display:block;text-align:center;text-decoration:none" href="${esc(url)}" target="_blank" rel="noopener">Open the new Home Bucks</a>
+    <p class="note">Then, in Safari: tap Share › Add to Home Screen. After that, delete this old Home Bucks icon.</p>
+    ${standalone() ? '<p class="note">If it opens inside this screen, tap the Safari button to open it in Safari first.</p>' : ''}</div>`;
+} else {
+if (location.hostname.endsWith('.workers.dev') && !standalone()) {
+  const b = document.createElement('div');
+  b.className = 'panel'; b.style.cssText = 'margin:12px;border:2px solid #ffc531';
+  b.innerHTML = '<b>Add Home Bucks to your Home Screen</b><p class="note">Tap Share › Add to Home Screen, then open it from there. If you had the old Home Bucks icon, delete it.</p>';
+  document.body.prepend(b);
+}
 if (P?.id) startParent();
 else if (S && S.v) {
   if (!S.ev) {
@@ -1094,6 +1130,7 @@ else if (S && S.v) {
   }
   home(); if (S.push?.on) sync(); hsync();
 } else setup();
+}
 }
 </script>
 </body>
